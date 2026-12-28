@@ -57,6 +57,36 @@ describe('CalendarPage', () => {
 		expect(screen.getByText('Расписание сезона пока не опубликовано.')).toBeInTheDocument()
 	})
 
+	it('places each segment on the right dates and opens the complete tournament card', async () => {
+		renderCalendar()
+		await screen.findByText('Masters Cup')
+		clickButton('Календарь')
+		expect(screen.getByRole('button', { name: 'Календарь' })).toHaveAttribute('aria-pressed', 'true')
+		const [july, august] = screen.getAllByRole('button', { name: /Masters Cup/ })
+		expect(july).toHaveStyle({ gridRow: '31 / 32' })
+		expect(august).toHaveStyle({ gridRow: '1 / 2' })
+		expect(screen.getByRole('button', { name: /Чемпионат России/ })).toHaveStyle({ gridRow: '5 / 9' })
+		fireEvent.click(august)
+		expect(screen.getByRole('dialog', { name: 'Masters Cup' })).toBeInTheDocument()
+		expect(screen.getByText('31 июля – 1 августа')).toBeInTheDocument()
+		clickButton('Закрыть')
+		expect(screen.queryByRole('dialog')).toBeNull()
+	})
+
+	it('keeps filters across views and lets the user return to the list', async () => {
+		renderCalendar()
+		await screen.findByText('Masters Cup')
+		clickButton('Фильтры и категории')
+		fireEvent.change(screen.getByLabelText('Город'), { target: { value: 'Санкт-Петербург' } })
+		clickButton('Календарь')
+		expect(screen.queryByText('Masters Cup')).toBeNull()
+		expect(screen.getByRole('button', { name: /Чемпионат России/ })).toBeInTheDocument()
+		clickButton('Сбросить')
+		expect(screen.getAllByRole('button', { name: /Masters Cup/ })).toHaveLength(2)
+		clickButton('Весь сезон')
+		expect(screen.getAllByText('Masters Cup')).toHaveLength(1)
+	})
+
 	it('retries when the request fails', async () => {
 		vi.mocked(fetchCalendar).mockRejectedValueOnce(new Error('offline'))
 		renderCalendar()

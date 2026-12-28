@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fetchCalendar } from '@/api/events'
 import { Footer } from '@/components/Footer'
+import { SeasonGrid } from '@/components/calendar/SeasonGrid'
 import { CategoryBadge, TournamentCard } from '@/components/calendar/TournamentCard'
 import { PageShell } from '@/components/layout/PageShell'
 import { PageMeta } from '@/components/seo/PageMeta'
@@ -23,7 +24,8 @@ function countLabel(count: number, one: string, few: string, many: string) {
 }
 
 function Schedule({ season }: { season: CalendarSeason }) {
-	const [month, setMonth] = useState(0)
+	const [view, setView] = useState<number | 'grid'>(0)
+	const month = view === 'grid' ? 0 : view
 	const [city, setCity] = useState('')
 	const [category, setCategory] = useState('')
 	const [expanded, setExpanded] = useState(false)
@@ -46,7 +48,7 @@ function Schedule({ season }: { season: CalendarSeason }) {
 	function reset() {
 		setCity('')
 		setCategory('')
-		setMonth(0)
+		if (view !== 'grid') setView(0)
 	}
 
 	if (!tournaments.length) return <p>Расписание сезона пока не опубликовано.</p>
@@ -54,39 +56,50 @@ function Schedule({ season }: { season: CalendarSeason }) {
 	return (
 		<div className="space-y-7">
 			<div className="space-y-3">
-				<div className="flex items-start gap-2 sm:gap-4">
-					<div role="group" aria-label="Месяц турнира" className="grid flex-1 grid-cols-4 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
-						{[0, ...available].map((m) => (
-							<button
-								key={m}
-								onClick={() => setMonth(m)}
-								aria-pressed={month === m}
-								aria-label={months[m - 1] ?? 'Весь сезон'}
-								className={cn(
-									'min-h-10 rounded-xl border text-sm font-semibold transition-colors sm:px-3 lg:px-4 xl:px-5',
-									month === m
-										? 'border-primary bg-primary text-primary-foreground shadow-neon-sm'
-										: 'glass-panel hover:border-primary hover:text-primary',
-								)}
-							>
-								<span className="hidden lg:inline">{months[m - 1] ?? 'Весь сезон'}</span>
-								<span className="lg:hidden">{months[m - 1]?.slice(0, 3) ?? 'Все'}</span>
-							</button>
-						))}
-					</div>
+				<div role="group" aria-label="Вид календаря и месяц" className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+					{([0, 'grid', ...available] as const).map((m) => (
+						<button
+							key={m}
+							onClick={() => setView(m)}
+							aria-pressed={view === m}
+							aria-label={m === 'grid' ? 'Календарь' : months[m - 1] ?? 'Весь сезон'}
+							className={cn(
+								'flex min-h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border text-[13px] font-semibold transition-colors sm:flex-none sm:px-2 sm:text-sm md:px-3 xl:px-4',
+								m === 0 || m === 'grid' ? 'basis-[32%] sm:basis-auto' : 'order-last basis-[11%] sm:order-none sm:basis-auto',
+								view === m
+									? 'border-primary bg-primary text-primary-foreground shadow-neon-sm'
+									: 'glass-panel hover:border-primary hover:text-primary',
+							)}
+						>
+							{m === 'grid' ? (
+								<>
+									<svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+										<rect x="3" y="4" width="18" height="17" rx="3" />
+										<path d="M3 10h18M9 10v11m6-11v11M3 15.5h18M8 2v5m8-5v5" />
+									</svg>
+									Календарь
+								</>
+							) : m === 0 ? 'Весь сезон' : (
+								<>
+									<span className="hidden lg:inline">{months[m - 1]}</span>
+									<span className="lg:hidden">{months[m - 1].slice(0, 3)}</span>
+								</>
+							)}
+						</button>
+					))}
 					<Button
 						variant="outline-glass"
 						aria-label="Фильтры и категории"
 						aria-expanded={expanded}
 						aria-controls="calendar-filters"
-						className="h-auto min-h-10 flex-col self-stretch rounded-xl px-2 sm:h-10 sm:flex-row sm:px-4"
+						className="ml-auto min-h-10 basis-[29%] gap-1 rounded-xl px-1 text-[13px] sm:basis-auto sm:px-2 sm:text-sm lg:px-4"
 						onClick={() => setExpanded(!expanded)}
 					>
 						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
 							<path d="M3 7h3m6 0h9M3 17h9m6 0h3" />
 							<circle cx="9" cy="7" r="3" /><circle cx="15" cy="17" r="3" />
 						</svg>
-						<span className="text-[11px] sm:text-sm">Фильтры</span>
+						<span>Фильтры</span>
 						{(city || category) && <span className="size-2 rounded-full bg-primary" />}
 					</Button>
 				</div>
@@ -121,7 +134,15 @@ function Schedule({ season }: { season: CalendarSeason }) {
 				)}
 			</div>
 			<div className="space-y-8" aria-live="polite">
-				{groups.map((group) => (
+				{view === 'grid' && filtered.length > 0 && (
+					<SeasonGrid
+						year={season.year}
+						categories={categories}
+						months={available.map((number) => ({ number, label: months[number - 1] }))}
+						tournaments={filtered}
+					/>
+				)}
+				{view !== 'grid' && groups.map((group) => (
 					<section key={group.month}>
 						<div className="mb-4 flex items-center gap-3">
 							<h2 className="text-lg font-semibold sm:text-xl">{months[group.month - 1]}</h2>
