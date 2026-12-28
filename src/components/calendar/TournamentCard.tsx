@@ -1,5 +1,5 @@
 import { GlassCard } from '@/components/ui/glass-card'
-import type { CalendarTournament } from '@/types/calendar'
+import type { CalendarEvent } from '@/types/calendar'
 import { cn } from '@/lib/utils'
 
 const categoryStyles = [
@@ -26,16 +26,18 @@ export function CategoryBadge({ category }: { category: number }) {
 const dayMonth = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', timeZone: 'UTC' })
 const weekDay = new Intl.DateTimeFormat('ru', { weekday: 'short', timeZone: 'UTC' })
 
-function Dates({ start, end }: CalendarTournament) {
+function Dates({ start, end, category }: CalendarEvent) {
+	const football = category === 'akron'
 	const first = new Date(start)
 	const last = new Date(end)
 	const spansMonths = first.getUTCMonth() !== last.getUTCMonth()
 	const single = start === end
 	const label = single ? dayMonth.format(first) : dayMonth.format(first) + ' – ' + dayMonth.format(last)
 	return (
-		<div className="flex w-[76px] shrink-0 flex-col items-center justify-center gap-1 border-r border-primary/20 bg-primary/5 sm:w-28">
+		<div className={cn('flex w-[76px] shrink-0 flex-col items-center justify-center gap-1 border-r sm:w-28',
+			football ? 'border-white/25 bg-[#e30613]' : 'border-primary/20 bg-primary/5')}>
 			<span className="sr-only">{label}</span>
-			<div aria-hidden className="text-center font-display font-semibold text-sky-800 dark:text-primary">
+			<div aria-hidden className={cn('text-center font-display font-semibold', football ? 'text-white' : 'text-sky-800 dark:text-primary')}>
 				{spansMonths ? (
 					<div className="text-xs leading-5 sm:text-sm">
 						{dayMonth.format(first)}<br />– {dayMonth.format(last)}
@@ -51,14 +53,37 @@ function Dates({ start, end }: CalendarTournament) {
 					</>
 				)}
 			</div>
-			<span aria-hidden className="mt-1 text-xs uppercase text-muted-foreground">
+			<span aria-hidden className={cn('mt-1 text-xs uppercase', football ? 'text-white' : 'text-muted-foreground')}>
 				{weekDay.format(first)}{!single && ' – ' + weekDay.format(last)}
 			</span>
 		</div>
 	)
 }
 
-export function TournamentCard({ tournament }: { tournament: CalendarTournament }) {
+export const akronColor = 'bg-[#b2061c] text-white'
+
+export function TournamentCard({ tournament }: { tournament: CalendarEvent }) {
+	if (tournament.category === 'akron') {
+		const { name, home, competition, time, city, venue } = tournament
+		return (
+			<article className={cn('flex h-full overflow-hidden rounded-2xl border border-[#e30613] shadow', akronColor)}>
+				<Dates {...tournament} />
+				<div className="flex min-w-0 flex-col items-start gap-2 p-4 sm:px-5 sm:py-[18px]">
+					<div className="flex flex-wrap items-center gap-2 text-xs">
+						<span className="rounded-full bg-white px-2.5 py-1 font-bold text-[#b2061c]">
+							{home ? 'Домашний матч' : 'Выездной матч'}
+						</span>
+						<span>{competition}</span>
+					</div>
+					<h3 className="text-sm font-semibold leading-snug sm:text-base">{name}</h3>
+					<p className="text-sm">{time} (СМР){city && ' · ' + city}{venue && ' · ' + venue}</p>
+					<a className="text-xs font-semibold underline underline-offset-4" href="https://matchday.fcakron.ru/" target="_blank" rel="noopener noreferrer">
+						На сайте ФК «Акрон» ↗
+					</a>
+				</div>
+			</article>
+		)
+	}
 	const { category, city, name, venue, organizer } = tournament
 	return (
 		<GlassCard className="flex h-full overflow-hidden">

@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { GlassCard } from '@/components/ui/glass-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
-import type { CalendarSeason } from '@/types/calendar'
+import type { CalendarEvent, CalendarSeason } from '@/types/calendar'
 
 const months = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
 	'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь']
@@ -23,19 +23,45 @@ function countLabel(count: number, one: string, few: string, many: string) {
 	return count + ' ' + (form === 'one' ? one : form === 'few' ? few : many)
 }
 
-function Schedule({ season }: { season: CalendarSeason }) {
+function calendarEvents(season: CalendarSeason): CalendarEvent[] {
+	const matches = (season.matches ?? []).map((match) => ({
+		...match,
+		category: 'akron' as const,
+		start: match.date,
+		end: match.date,
+		name: match.home ? 'Акрон — ' + match.opponent : match.opponent + ' — Акрон',
+	}))
+	return [...season.tournaments, ...matches].sort((a, b) => a.start.localeCompare(b.start))
+}
+
+function eventCounts(events: CalendarEvent[]) {
+	const matches = events.filter((event) => event.category === 'akron').length
+	const tournaments = events.length - matches
+	return [
+		tournaments && countLabel(tournaments, 'турнир', 'турнира', 'турниров'),
+		matches && countLabel(matches, 'матч', 'матча', 'матчей'),
+	].filter(Boolean).join(' · ')
+}
+
+function categoryName(value: string) {
+	if (value === 'akron') return 'ФК «Акрон»'
+	if (value === 'golf') return 'Диск-гольф'
+	return value + ' категория'
+}
+
+function Schedule({ season, events }: { season: CalendarSeason; events: CalendarEvent[] }) {
 	const [view, setView] = useState<number | 'grid'>(0)
 	const month = view === 'grid' ? 0 : view
 	const [city, setCity] = useState('')
 	const [category, setCategory] = useState('')
 	const [expanded, setExpanded] = useState(false)
-	const { tournaments, categories } = season
-	const cities = [...new Set(tournaments.map((t) => t.city))].sort((a, b) => a.localeCompare(b, 'ru'))
+	const { categories } = season
+	const cities = [...new Set(events.flatMap((t) => t.city ? [t.city] : []))].sort((a, b) => a.localeCompare(b, 'ru'))
 	const available = months.map((_, i) => i + 1).filter((m) =>
-		tournaments.some((t) => monthOf(t.start) <= m && monthOf(t.end) >= m),
+		events.some((t) => monthOf(t.start) <= m && monthOf(t.end) >= m),
 	)
-	const filtered = tournaments.filter((t) =>
-		(!city || city === t.city) && (!category || category === String(t.category)),
+	const filtered = events.filter((t) =>
+		(!city || city === t.city) && (!category || category === String(t.category) || (category === 'golf' && t.category !== 'akron')),
 	)
 	const groups = (month ? [month] : available).map((m) => ({
 		month: m,
@@ -51,7 +77,7 @@ function Schedule({ season }: { season: CalendarSeason }) {
 		if (view !== 'grid') setView(0)
 	}
 
-	if (!tournaments.length) return <p>Расписание сезона пока не опубликовано.</p>
+	if (!events.length) return <p>Расписание сезона пока не опубликовано.</p>
 
 	return (
 		<div className="space-y-7">
@@ -65,7 +91,7 @@ function Schedule({ season }: { season: CalendarSeason }) {
 							aria-label={m === 'grid' ? 'Календарь' : months[m - 1] ?? 'Весь сезон'}
 							className={cn(
 								'flex min-h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border text-[13px] font-semibold transition-colors sm:flex-none sm:px-2 sm:text-sm md:px-3 xl:px-4',
-								m === 0 || m === 'grid' ? 'basis-[32%] sm:basis-auto' : 'order-last basis-[11%] sm:order-none sm:basis-auto',
+								m === 0 || m === 'grid' ? 'basis-[32%] sm:basis-auto' : 'order-last basis-[10%] max-[365px]:basis-[20%] sm:order-none sm:basis-auto',
 								view === m
 									? 'border-primary bg-primary text-primary-foreground shadow-neon-sm'
 									: 'glass-panel hover:border-primary hover:text-primary',
@@ -111,6 +137,8 @@ function Schedule({ season }: { season: CalendarSeason }) {
 						</select>
 						<select aria-label="Категория" className="h-11 flex-1 rounded-xl border bg-card px-3" value={category} onChange={(e) => setCategory(e.target.value)}>
 							<option value="">Все категории</option>
+							{!!season.matches?.length && <option value="akron">ФК «Акрон»</option>}
+							{!!season.matches?.length && <option value="golf">Диск-гольф</option>}
 							{Object.keys(categories).map((n) => <option key={n} value={n}>{n} категория</option>)}
 						</select>
 						<Button variant="ghost-glow" onClick={reset}>Сбросить</Button>
@@ -128,7 +156,7 @@ function Schedule({ season }: { season: CalendarSeason }) {
 				</GlassCard>
 				{!expanded && (city || category) && (
 					<div className="flex flex-wrap items-center gap-2 text-sm">
-						{[city, category && category + ' категория'].filter(Boolean).join(' · ')}
+						{[city, category && categoryName(category)].filter(Boolean).join(' · ')}
 						<Button variant="ghost-glow" onClick={reset}>Сбросить</Button>
 					</div>
 				)}
@@ -139,14 +167,14 @@ function Schedule({ season }: { season: CalendarSeason }) {
 						year={season.year}
 						categories={categories}
 						months={available.map((number) => ({ number, label: months[number - 1] }))}
-						tournaments={filtered}
+						events={filtered}
 					/>
 				)}
 				{view !== 'grid' && groups.map((group) => (
 					<section key={group.month}>
 						<div className="mb-4 flex items-center gap-3">
 							<h2 className="text-lg font-semibold sm:text-xl">{months[group.month - 1]}</h2>
-							<span className="text-sm text-muted-foreground">{countLabel(group.items.length, 'турнир', 'турнира', 'турниров')}</span>
+							<span className="text-sm text-muted-foreground">{eventCounts(group.items)}</span>
 							<div className="h-px flex-1 bg-gradient-to-r from-primary/40 to-transparent" />
 						</div>
 						<ul className="grid gap-4 lg:grid-cols-2">
@@ -160,7 +188,7 @@ function Schedule({ season }: { season: CalendarSeason }) {
 				))}
 				{!groups.length && (
 					<div className="space-y-3 py-8 text-center">
-						<p>По выбранным фильтрам турниров нет.</p>
+						<p>По выбранным фильтрам событий нет.</p>
 						<Button variant="outline-glass" onClick={reset}>Показать весь сезон</Button>
 					</div>
 				)}
@@ -189,10 +217,11 @@ export function CalendarPage() {
 	}, [attempt])
 
 	const season = seasons.find((s) => s.year === year) ?? seasons[0]
+	const events = season ? calendarEvents(season) : []
 	const cities = new Set(season?.tournaments.map((t) => t.city))
 	return (
 		<>
-			<PageMeta noindex title={season ? 'Календарь турниров по диск-гольфу — ' + season.year : 'Календарь турниров'} />
+			<PageMeta noindex title={season ? 'Календарь турниров и матчей — ' + season.year : 'Календарь турниров'} />
 			<PageShell wide className="overflow-x-clip">
 				<div className="space-y-6">
 					<header className="relative isolate flex min-h-40 flex-col items-start justify-center overflow-hidden rounded-2xl border border-primary/25 bg-gradient-to-r from-card via-card/70 to-primary/10 px-4 py-6 sm:min-h-[210px] sm:px-8">
@@ -209,9 +238,12 @@ export function CalendarPage() {
 							Календарь <span className="neon-text">турниров</span>
 						</h1>
 						{season && (
-							<p className="text-xs text-muted-foreground sm:text-base">
-								<span className="hidden sm:inline">Диск-гольф · </span>
-								{countLabel(season.tournaments.length, 'турнир', 'турнира', 'турниров')} · {countLabel(cities.size, 'город', 'города', 'городов')}
+							<p className="max-w-[61%] text-xs text-muted-foreground sm:text-base">
+								{season.matches?.length ? (
+									<>{eventCounts(events)}<span className="hidden sm:inline"> ФК «Акрон»</span></>
+								) : (
+									<>{eventCounts(events)} · {countLabel(cities.size, 'город', 'города', 'городов')}</>
+								)}
 							</p>
 						)}
 					</header>
@@ -221,7 +253,7 @@ export function CalendarPage() {
 							<Button onClick={() => { setFailed(false); setAttempt(attempt + 1) }}>Попробовать ещё раз</Button>
 						</div>
 					) : season ? (
-						<Schedule key={season.year} season={season} />
+						<Schedule key={season.year} season={season} events={events} />
 					) : (
 						<Skeleton className="glass-panel h-40 rounded-2xl" />
 					)}

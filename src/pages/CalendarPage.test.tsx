@@ -87,6 +87,33 @@ describe('CalendarPage', () => {
 		expect(screen.getAllByText('Masters Cup')).toHaveLength(1)
 	})
 
+	it('shows matches alongside tournaments on the same day and filters them independently', async () => {
+		vi.mocked(fetchCalendar).mockResolvedValueOnce({ seasons: [{
+			...season,
+			matches: [
+				{ date: '2027-08-08', home: true, opponent: 'Спартак', time: '14:00', city: 'Самара', competition: 'РПЛ' },
+				{ date: '2027-03-01', home: false, opponent: 'Ахмат', time: '20:45', competition: 'РПЛ' },
+			],
+		}] })
+		renderCalendar()
+		await screen.findByText('Ахмат — Акрон')
+		expect(screen.getByText('Акрон — Спартак')).toBeInTheDocument()
+		expect(screen.getByText('20:45 (СМР)')).toBeInTheDocument()
+		clickButton('Календарь')
+		expect(screen.getByRole('button', { name: /Чемпионат России/ })).toHaveStyle({ gridRow: '5 / 9' })
+		const match = screen.getByRole('button', { name: /Акрон — Спартак/ })
+		expect(match).toHaveStyle({ gridRow: '9 / 10' })
+		fireEvent.click(match)
+		expect(screen.getByText('Домашний матч')).toBeInTheDocument()
+		clickButton('Закрыть')
+		clickButton('Фильтры и категории')
+		fireEvent.change(screen.getByLabelText('Категория'), { target: { value: 'akron' } })
+		expect(screen.queryByText('Masters Cup')).toBeNull()
+		expect(screen.getByRole('button', { name: /Акрон — Спартак/ })).toBeInTheDocument()
+		fireEvent.change(screen.getByLabelText('Категория'), { target: { value: 'golf' } })
+		expect(screen.queryByRole('button', { name: /Акрон — Спартак/ })).toBeNull()
+	})
+
 	it('retries when the request fails', async () => {
 		vi.mocked(fetchCalendar).mockRejectedValueOnce(new Error('offline'))
 		renderCalendar()
