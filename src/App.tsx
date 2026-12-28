@@ -2,6 +2,7 @@ import { Routes, Route } from 'react-router-dom'
 import { SiteLayout } from '@/components/SiteLayout'
 import { HomePage } from '@/pages/HomePage'
 import { EventsListPage } from '@/pages/EventsListPage'
+import { CalendarPage } from '@/pages/CalendarPage'
 import { EventPage } from '@/pages/EventPage'
 import { PlayerPage } from '@/pages/PlayerPage'
 import { StagePage } from '@/pages/StagePage'
@@ -18,6 +19,7 @@ function App() {
         <Route path="players" element={<PlayersPage />} />
         <Route path="parkh3" element={<ParkH3Page />} />
         <Route path="events" element={<EventsListPage />} />
+        <Route path="calendar" element={<CalendarPage />} />
         <Route path="bingo" element={<BingoPage />} />
         <Route path="events/:slug" element={<EventPage />} />
         <Route path="events/:slug/stage/:stageNumber" element={<StagePage />} />

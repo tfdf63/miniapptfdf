@@ -30,6 +30,15 @@ function EventsIcon({ className }: { className?: string }) {
 	)
 }
 
+function CalendarIcon({ className }: { className?: string }) {
+	return (
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className={className} aria-hidden>
+			<rect x="3" y="5" width="18" height="16" rx="3" />
+			<path d="M7 3v4m10-4v4M3 10h18M8 15h1m5 0h1" />
+		</svg>
+	)
+}
+
 function ParkIcon({ className }: { className?: string }) {
 	return (
 		<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
@@ -50,6 +59,7 @@ function StartIcon({ className }: { className?: string }) {
 const mobileNavItems = [
 	{ label: 'Главная', to: '/', end: true, Icon: HomeIcon },
 	{ label: 'Турниры', to: '/events', Icon: EventsIcon },
+	{ label: 'Календарь', to: '/calendar', Icon: CalendarIcon },
 	{ label: 'Парк H3', to: '/parkh3', end: true, Icon: ParkIcon },
 	{ label: 'Начать', to: '/#join-cta-heading', Icon: StartIcon },
 ] as const
@@ -73,7 +83,7 @@ function MobileNavItem({
 			to={to}
 			end={end}
 			className={cn(
-				'mobile-bar-link flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1.5 transition-colors',
+				'mobile-bar-link flex min-h-[44px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1.5 transition-colors',
 				active ? 'text-primary' : 'text-muted-foreground',
 			)}
 		>
