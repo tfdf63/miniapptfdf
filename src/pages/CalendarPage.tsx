@@ -50,8 +50,7 @@ function categoryName(value: string) {
 }
 
 function Schedule({ season, events }: { season: CalendarSeason; events: CalendarEvent[] }) {
-	const [view, setView] = useState<number | 'grid'>(0)
-	const month = view === 'grid' ? 0 : view
+	const [view, setView] = useState<number | 'grid'>('grid')
 	const [city, setCity] = useState('')
 	const [category, setCategory] = useState('')
 	const [expanded, setExpanded] = useState(false)
@@ -63,18 +62,13 @@ function Schedule({ season, events }: { season: CalendarSeason; events: Calendar
 	const filtered = events.filter((t) =>
 		(!city || city === t.city) && (!category || category === String(t.category) || (category === 'golf' && t.category !== 'akron')),
 	)
-	const groups = (month ? [month] : available).map((m) => ({
-		month: m,
-		// In the full season, a tournament belongs to its starting month only.
-		items: filtered.filter((t) => month
-			? monthOf(t.start) <= m && monthOf(t.end) >= m
-			: monthOf(t.start) === m),
-	})).filter((group) => group.items.length)
+	const visible = view === 'grid' ? filtered : filtered.filter((event) =>
+		monthOf(event.start) <= view && monthOf(event.end) >= view,
+	)
 
 	function reset() {
 		setCity('')
 		setCategory('')
-		if (view !== 'grid') setView(0)
 	}
 
 	if (!events.length) return <p>Расписание сезона пока не опубликовано.</p>
@@ -83,15 +77,15 @@ function Schedule({ season, events }: { season: CalendarSeason; events: Calendar
 		<div className="space-y-7">
 			<div className="space-y-3">
 				<div role="group" aria-label="Вид календаря и месяц" className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-					{([0, 'grid', ...available] as const).map((m) => (
+					{(['grid', ...available] as const).map((m) => (
 						<button
 							key={m}
 							onClick={() => setView(m)}
 							aria-pressed={view === m}
-							aria-label={m === 'grid' ? 'Календарь' : months[m - 1] ?? 'Весь сезон'}
+							aria-label={m === 'grid' ? 'Календарь' : months[m - 1]}
 							className={cn(
 								'flex min-h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border text-[13px] font-semibold transition-colors sm:flex-none sm:px-2 sm:text-sm md:px-3 xl:px-4',
-								m === 0 || m === 'grid' ? 'basis-[32%] sm:basis-auto' : 'order-last basis-[10%] max-[365px]:basis-[20%] sm:order-none sm:basis-auto',
+								m === 'grid' ? 'basis-1/2 sm:basis-auto' : 'order-last basis-[10%] max-[365px]:basis-[20%] sm:order-none sm:basis-auto',
 								view === m
 									? 'border-primary bg-primary text-primary-foreground shadow-neon-sm'
 									: 'glass-panel hover:border-primary hover:text-primary',
@@ -105,7 +99,7 @@ function Schedule({ season, events }: { season: CalendarSeason; events: Calendar
 									</svg>
 									Календарь
 								</>
-							) : m === 0 ? 'Весь сезон' : (
+							) : (
 								<>
 									<span className="hidden lg:inline">{months[m - 1]}</span>
 									<span className="lg:hidden">{months[m - 1].slice(0, 3)}</span>
@@ -118,7 +112,7 @@ function Schedule({ season, events }: { season: CalendarSeason; events: Calendar
 						aria-label="Фильтры и категории"
 						aria-expanded={expanded}
 						aria-controls="calendar-filters"
-						className="ml-auto min-h-10 basis-[29%] gap-1 rounded-xl px-1 text-[13px] sm:basis-auto sm:px-2 sm:text-sm lg:px-4"
+						className="ml-auto min-h-10 basis-[44%] gap-1 rounded-xl px-1 text-[13px] sm:basis-auto sm:px-2 sm:text-sm lg:px-4"
 						onClick={() => setExpanded(!expanded)}
 					>
 						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
@@ -162,35 +156,33 @@ function Schedule({ season, events }: { season: CalendarSeason; events: Calendar
 				)}
 			</div>
 			<div className="space-y-8" aria-live="polite">
-				{view === 'grid' && filtered.length > 0 && (
+				{!visible.length ? (
+					<div className="space-y-3 py-8 text-center">
+						<p>По выбранным фильтрам событий нет.</p>
+						<Button variant="outline-glass" onClick={reset}>Сбросить фильтры</Button>
+					</div>
+				) : view === 'grid' ? (
 					<SeasonGrid
 						year={season.year}
 						categories={categories}
 						months={available.map((number) => ({ number, label: months[number - 1] }))}
-						events={filtered}
+						events={visible}
 					/>
-				)}
-				{view !== 'grid' && groups.map((group) => (
-					<section key={group.month}>
+				) : (
+					<section>
 						<div className="mb-4 flex items-center gap-3">
-							<h2 className="text-lg font-semibold sm:text-xl">{months[group.month - 1]}</h2>
-							<span className="text-sm text-muted-foreground">{eventCounts(group.items)}</span>
+							<h2 className="text-lg font-semibold sm:text-xl">{months[view - 1]}</h2>
+							<span className="text-sm text-muted-foreground">{eventCounts(visible)}</span>
 							<div className="h-px flex-1 bg-gradient-to-r from-primary/40 to-transparent" />
 						</div>
 						<ul className="grid gap-4 lg:grid-cols-2">
-							{group.items.map((t) => (
+							{visible.map((t) => (
 								<li key={[t.start, t.city, t.name].join('/')}>
 									<TournamentCard tournament={t} />
 								</li>
 							))}
 						</ul>
 					</section>
-				))}
-				{!groups.length && (
-					<div className="space-y-3 py-8 text-center">
-						<p>По выбранным фильтрам событий нет.</p>
-						<Button variant="outline-glass" onClick={reset}>Показать весь сезон</Button>
-					</div>
 				)}
 			</div>
 		</div>

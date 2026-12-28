@@ -1,4 +1,4 @@
-import { akronColor, TournamentCard } from '@/components/calendar/TournamentCard'
+import { akronColor, MatchIcon, TournamentCard } from '@/components/calendar/TournamentCard'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
@@ -42,7 +42,8 @@ function GridEntry({ tournament, from, to, continuation, description }: Segment 
 	const last = new Date(end)
 	const dates = dateLabel.format(first) + (start === end ? '' : ' – ' + dateLabel.format(last))
 	const match = tournament.category === 'akron' ? tournament : null
-	const label = [name, city, dates, match ? match.time + ' СМР' : category + ' категория'].filter(Boolean).join(', ')
+	const label = [name, city, dates, match ? match.time + ' СМР' : category + ' категория',
+		match && (match.home ? 'Домашний матч' : 'Гостевой матч')].filter(Boolean).join(', ')
 
 	return (
 		<Sheet>
@@ -55,9 +56,16 @@ function GridEntry({ tournament, from, to, continuation, description }: Segment 
 				title={label}
 				aria-label={label}
 			>
-				<span className={cn('w-full font-bold', continuation && 'text-[11px] tracking-tight', to === from ? 'truncate' : 'line-clamp-2')}>
-					{continuation && '↳'}{match ? match.opponent : name}
-				</span>
+				{match ? (
+					<span className="flex w-full items-center justify-center gap-1 text-[11px] font-bold">
+						<MatchIcon home={match.home} />
+						<span className="truncate">{match.opponent}</span>
+					</span>
+				) : (
+					<span className={cn('w-full font-bold', continuation && 'text-[11px] tracking-tight', to === from ? 'truncate' : 'line-clamp-2')}>
+						{continuation && '↳'}{name}
+					</span>
+				)}
 				{to > from && <span className="w-full truncate text-[11px]">{match ? match.time + ' СМР' : city}</span>}
 				{to - from >= 2 && venue && <span className="w-full truncate text-[11px]">{venue}</span>}
 			</SheetTrigger>
@@ -96,9 +104,10 @@ export function SeasonGrid({ year, months, categories, events }: SeasonGridProps
 		<div className="space-y-3">
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
 				{events.some((event) => event.category === 'akron') && (
-					<span className="flex items-center gap-1.5">
-						<span className={cn('size-2.5 rounded-sm', akronColor)} />
-						ФК «Акрон»
+					<span className="flex items-center gap-2">
+						<span className={cn('size-2.5 rounded-sm', akronColor)} />ФК «Акрон»
+						<span className="flex items-center gap-1"><MatchIcon home />Дома</span>
+						<span className="flex items-center gap-1"><MatchIcon home={false} />В гостях</span>
 					</span>
 				)}
 				{Object.keys(categories).map(Number).sort((a, b) => (a || 6) - (b || 6)).map((category) => (

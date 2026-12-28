@@ -62,6 +62,18 @@ function Dates({ start, end, category }: CalendarEvent) {
 
 export const akronColor = 'bg-[#b2061c] text-white'
 
+export function MatchIcon({ home }: { home: boolean }) {
+	return (
+		<svg className="size-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+			{home ? (
+				<path d="M2 10.2 12 2l10 8.2V12h-2v9h-6v-7h-4v7H4v-9H2z" />
+			) : (
+				<path d="M22 2c-1.1-1.1-3-.2-4.3 1.1l-4.6 4.7L3 5.7.8 7.9l8.4 4.5-4.4 5-3-.3L.5 18.5l4.1 1.4 1.4 4.1 1.4-1.4-.3-3 5-4.4 4.5 8.4 2.2-2.2-2.1-10.1 4.3-5C22.3 5 23.1 3.1 22 2Z" />
+			)}
+		</svg>
+	)
+}
+
 export function TournamentCard({ tournament }: { tournament: CalendarEvent }) {
 	if (tournament.category === 'akron') {
 		const { name, home, competition, time, city, venue } = tournament
@@ -70,8 +82,9 @@ export function TournamentCard({ tournament }: { tournament: CalendarEvent }) {
 				<Dates {...tournament} />
 				<div className="flex min-w-0 flex-col items-start gap-2 p-4 sm:px-5 sm:py-[18px]">
 					<div className="flex flex-wrap items-center gap-2 text-xs">
-						<span className="rounded-full bg-white px-2.5 py-1 font-bold text-[#b2061c]">
-							{home ? 'Домашний матч' : 'Выездной матч'}
+						<span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 font-bold text-[#b2061c]">
+							<MatchIcon home={home} />
+							{home ? 'Домашний матч' : 'Гостевой матч'}
 						</span>
 						<span>{competition}</span>
 					</div>
