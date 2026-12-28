@@ -1,4 +1,5 @@
-import { akronColor, MatchIcon, TournamentCard } from '@/components/calendar/TournamentCard'
+import { akronColor, MatchIcon, parkColor, ParkFlag, TournamentCard } from '@/components/calendar/TournamentCard'
+import { dateOptions, parkDates, parkTitle } from '@/lib/calendar'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
@@ -40,9 +41,12 @@ function GridEntry({ tournament, from, to, continuation, description }: Segment 
 	const { start, end, name, city, venue, category } = tournament
 	const first = new Date(start)
 	const last = new Date(end)
-	const dates = dateLabel.format(first) + (start === end ? '' : ' – ' + dateLabel.format(last))
+	const park = tournament.category === 'h3' ? tournament : null
+	const pending = park && park.options.length > 1
+	const dates = park ? parkDates(park) : dateLabel.format(first) + (start === end ? '' : ' – ' + dateLabel.format(last))
 	const match = tournament.category === 'akron' ? tournament : null
-	const label = [name, city, dates, match ? match.time + ' СМР' : category + ' категория',
+	const title = park ? parkTitle(park) : name
+	const label = [title, city, dates, park ? description : match ? match.time + ' СМР' : category + ' категория',
 		match && (match.home ? 'Домашний матч' : 'Гостевой матч')].filter(Boolean).join(', ')
 
 	return (
@@ -51,12 +55,18 @@ function GridEntry({ tournament, from, to, continuation, description }: Segment 
 				style={{ gridRow: from + ' / ' + (to + 1) }}
 				className={cn(
 					'mx-0.5 my-px flex min-w-0 flex-col items-center justify-center rounded px-1 text-center text-xs leading-[14px] hover:brightness-110 focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary',
-					category === 'akron' ? akronColor : colors[category],
+					category === 'h3' ? parkColor : category === 'akron' ? akronColor : colors[category],
+					pending && 'border border-dashed border-green-300',
 				)}
 				title={label}
 				aria-label={label}
 			>
-				{match ? (
+				{park ? (
+					<span className="flex w-full items-center justify-center gap-1 text-[11px] font-bold">
+						<ParkFlag />
+						<span className="truncate">{park.stage ? 'Лига · этап ' + park.stage : name}</span>
+					</span>
+				) : match ? (
 					<span className="flex w-full items-center justify-center gap-1 text-[11px] font-bold">
 						<MatchIcon home={match.home} />
 						<span className="truncate">{match.opponent}</span>
@@ -66,11 +76,13 @@ function GridEntry({ tournament, from, to, continuation, description }: Segment 
 						{continuation && '↳'}{name}
 					</span>
 				)}
-				{to > from && <span className="w-full truncate text-[11px]">{match ? match.time + ' СМР' : city}</span>}
-				{to - from >= 2 && venue && <span className="w-full truncate text-[11px]">{venue}</span>}
+				{to > from && <span className="w-full truncate text-[11px]">
+					{pending ? (park.stage ? dates : 'Вариант дат') : match ? match.time + ' СМР' : city}
+				</span>}
+				{!park && to - from >= 2 && venue && <span className="w-full truncate text-[11px]">{venue}</span>}
 			</SheetTrigger>
 			<SheetContent className="mx-auto max-w-lg !bg-background px-4 pb-8">
-				<SheetTitle className="sr-only">{name}</SheetTitle>
+				<SheetTitle className="sr-only">{title}</SheetTitle>
 				<SheetDescription className="mb-3">{description}</SheetDescription>
 				<TournamentCard tournament={tournament} />
 				<SheetClose asChild>
@@ -93,7 +105,12 @@ export function SeasonGrid({ year, months, categories, events }: SeasonGridProps
 		const count = new Date(Date.UTC(year, number, 0)).getUTCDate()
 		const days = Array.from({ length: count }, (_, day) => {
 			const date = new Date(Date.UTC(year, number - 1, day + 1)).toISOString().slice(0, 10)
-			return events.filter((event) => event.start <= date && date <= event.end)
+			const items = events.filter((event) => dateOptions(event).some(({ start, end }) => start <= date && date <= end))
+			// Keep the two candidate days adjacent even when another event shares the weekend.
+			const stage = items.find((event) => event.category === 'h3' && event.stage && event.options.length === 2)
+			if (!stage || items.length === 1) return items
+			const others = items.filter((event) => event !== stage)
+			return stage.start === date ? [...others, stage] : [stage, ...others]
 		})
 		return { number, label, days }
 	})
@@ -102,6 +119,20 @@ export function SeasonGrid({ year, months, categories, events }: SeasonGridProps
 	)
 	return (
 		<div className="space-y-3">
+			{events.some((event) => event.category === 'h3') && (
+				<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+					<span className={cn('inline-flex items-center gap-1.5 rounded px-2 py-1 font-bold', parkColor)}>
+						<ParkFlag />Парк H3
+					</span>
+					<span>Тольяттинская лига</span>
+					{events.some((event) => event.category === 'h3' && event.options.length > 1) && (
+						<span className="flex items-center gap-1.5">
+							<span className="h-3 w-5 rounded-sm border border-dashed border-green-600 dark:border-green-300" />
+							Даты уточняются
+						</span>
+					)}
+				</div>
+			)}
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
 				{events.some((event) => event.category === 'akron') && (
 					<span className="flex items-center gap-2">
@@ -155,7 +186,9 @@ export function SeasonGrid({ year, months, categories, events }: SeasonGridProps
 											from={from}
 											to={to}
 											continuation={continuation}
-											description={tournament.category === 'akron' ? 'ФК «Акрон» · Время самарское' : categories[tournament.category]}
+											description={tournament.category === 'h3'
+												? (tournament.options.length === 1 ? 'Парк H3' : tournament.stage ? 'Этап пройдёт в один из двух дней. Дата уточняется.' : 'Турнир пройдёт в одни из указанных выходных.')
+												: tournament.category === 'akron' ? 'ФК «Акрон» · Время самарское' : categories[tournament.category]}
 										/>
 									))}
 								</div>

@@ -119,6 +119,54 @@ describe('CalendarPage', () => {
 		expect(screen.queryByRole('button', { name: /Акрон — Спартак/ })).toBeNull()
 	})
 
+	it('shows each H3 event once per month, with only the proposed dates in the grid', async () => {
+		const park = { city: 'Тольятти', venue: 'Диск-гольф парк H3', organizer: 'АНО «ФФДТ» · Кузнецов Вячеслав' }
+		vi.mocked(fetchCalendar).mockResolvedValueOnce({ seasons: [{
+			...season,
+			h3Events: [
+				{ ...park, name: 'Тольяттинская лига', stage: 12, options: [
+					{ start: '2027-07-31', end: '2027-07-31' }, { start: '2027-08-01', end: '2027-08-01' },
+				] },
+				{ ...park, name: 'Ретровай', options: [
+					{ start: '2027-10-02', end: '2027-10-03' }, { start: '2027-10-16', end: '2027-10-17' },
+				] },
+			],
+		}] })
+		renderCalendar()
+		fireEvent.click(await screen.findByRole('button', { name: 'Парк H3' }))
+		expect(screen.queryByText('Masters Cup')).toBeNull()
+		expect(screen.getAllByRole('button', { name: /Этап 12/ })).toHaveLength(2)
+		const slots = screen.getAllByRole('button', { name: /Ретровай/ })
+		expect(slots).toHaveLength(2)
+		expect(slots[0]).toHaveStyle({ gridRow: '2 / 4' })
+		expect(slots[1]).toHaveStyle({ gridRow: '16 / 18' })
+		for (const month of ['Июль', 'Август']) {
+			clickButton(month)
+			expect(screen.getByRole('heading', { name: 'Тольяттинская лига · Этап 12' })).toBeInTheDocument()
+			expect(screen.getByText('31 июля или 1 августа')).toBeInTheDocument()
+		}
+		clickButton('Октябрь')
+		expect(screen.getAllByText('Ретровай')).toHaveLength(1)
+		expect(screen.getByText('2–3 или 16–17 октября')).toBeInTheDocument()
+	})
+
+	it('keeps the stage together when a tournament spans both candidate days', async () => {
+		vi.mocked(fetchCalendar).mockResolvedValueOnce({ seasons: [{
+			...season,
+			h3Events: [{
+				name: 'Тольяттинская лига', stage: 13, city: 'Тольятти', venue: 'Парк H3', organizer: 'ФФДТ',
+				options: [{ start: '2027-08-07', end: '2027-08-07' }, { start: '2027-08-08', end: '2027-08-08' }],
+			}],
+		}] })
+		renderCalendar()
+		const stage = await screen.findByRole('button', { name: /Этап 13.*7 или 8 августа/ })
+		expect(stage).toHaveStyle({ gridRow: '8 / 10' })
+		clickButton('Фильтры и категории')
+		fireEvent.change(screen.getByLabelText('Категория'), { target: { value: 'league' } })
+		expect(screen.queryByRole('button', { name: /Чемпионат России/ })).toBeNull()
+		expect(screen.getByRole('button', { name: /Этап 13/ })).toHaveStyle({ gridRow: '7 / 9' })
+	})
+
 	it('retries when the request fails', async () => {
 		vi.mocked(fetchCalendar).mockRejectedValueOnce(new Error('offline'))
 		renderCalendar()

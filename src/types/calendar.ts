@@ -18,7 +18,18 @@ export type AkronMatch = {
 	venue?: string
 }
 
-export type CalendarEvent = CalendarTournament | (AkronMatch & {
+export type DateOption = { start: string; end: string }
+
+export type ParkEvent = {
+	name: string
+	stage?: number
+	city: string
+	venue: string
+	organizer: string
+	options: DateOption[]
+}
+
+export type CalendarEvent = CalendarTournament | (ParkEvent & DateOption & { category: 'h3' }) | (AkronMatch & {
 	name: string
 	start: string
 	end: string
@@ -30,4 +41,5 @@ export type CalendarSeason = {
 	categories: Record<string, string>
 	tournaments: CalendarTournament[]
 	matches?: AkronMatch[]
+	h3Events?: ParkEvent[]
 }

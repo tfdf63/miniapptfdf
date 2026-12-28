@@ -1,6 +1,7 @@
 import { GlassCard } from '@/components/ui/glass-card'
 import type { CalendarEvent } from '@/types/calendar'
 import { cn } from '@/lib/utils'
+import { parkDates, parkTitle } from '@/lib/calendar'
 
 const categoryStyles = [
 	'text-emerald-800 bg-emerald-500/10 dark:text-emerald-300',
@@ -61,6 +62,15 @@ function Dates({ start, end, category }: CalendarEvent) {
 }
 
 export const akronColor = 'bg-[#b2061c] text-white'
+export const parkColor = 'bg-green-800 text-white dark:bg-green-700'
+
+export function ParkFlag() {
+	return (
+		<svg className="size-3.5 shrink-0" fill="currentColor" viewBox="0 0 16 16" aria-hidden>
+			<path d="M2 1h1.6v.8C7-.8 10 5 14 2v7c-4 3-7-2.8-10.4-.2V15H2z" />
+		</svg>
+	)
+}
 
 export function MatchIcon({ home }: { home: boolean }) {
 	return (
@@ -75,6 +85,32 @@ export function MatchIcon({ home }: { home: boolean }) {
 }
 
 export function TournamentCard({ tournament }: { tournament: CalendarEvent }) {
+	if (tournament.category === 'h3') {
+		const { stage, name, city, venue, organizer, options } = tournament
+		const pending = options.length > 1
+		return (
+			<article className={cn('flex h-full overflow-hidden rounded-2xl border border-green-500/60 shadow', parkColor)}>
+				<div className="flex w-[76px] shrink-0 flex-col items-center justify-center gap-1 border-r border-white/20 bg-black/20 sm:w-28">
+					<span className="text-[11px] font-bold uppercase tracking-widest">{stage ? 'Этап' : 'Парк'}</span>
+					<span className="font-display text-2xl font-bold sm:text-3xl">{stage ?? 'H3'}</span>
+				</div>
+				<div className="flex min-w-0 flex-col items-start gap-2 p-4 sm:px-5">
+					<div className="flex flex-wrap items-center gap-2 text-xs">
+						<span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-1 font-bold text-green-900">
+							<ParkFlag />H3 · {tournament.start.slice(0, 4)}
+						</span>
+						{pending && <span>{stage ? 'Дата уточняется' : 'Даты уточняются'}</span>}
+					</div>
+					<h3 aria-label={parkTitle(tournament)} className="text-sm font-semibold leading-snug sm:text-base">{name}</h3>
+					<p className={cn('font-bold leading-tight text-green-100', pending && 'border-b border-dashed border-green-200/70 pb-1')}>
+						{parkDates(tournament)}
+					</p>
+					<p className="text-sm">{city} · {venue}</p>
+					<p className="text-xs text-green-100"><span className="sr-only">Организатор: </span>{organizer}</p>
+				</div>
+			</article>
+		)
+	}
 	if (tournament.category === 'akron') {
 		const { name, home, competition, time, city, venue } = tournament
 		return (
