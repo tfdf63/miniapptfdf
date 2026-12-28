@@ -218,8 +218,7 @@ export function CalendarPage() {
 				<div className="space-y-6">
 					<header className="relative isolate flex min-h-40 flex-col items-start justify-center overflow-hidden rounded-2xl border border-primary/25 bg-gradient-to-r from-card via-card/70 to-primary/10 px-4 py-6 sm:min-h-[210px] sm:px-8">
 						<img src="/images/calendar.svg" alt="" className="absolute inset-y-0 -right-10 -z-10 h-full w-[62%] object-cover object-[62%] [mask-image:linear-gradient(to_right,transparent,black_55%)] sm:right-0 sm:w-[47%] sm:[mask-image:linear-gradient(to_right,transparent,black_36%)]" />
-						<div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.15em] text-sky-800 dark:text-primary sm:text-sm">
-							<span className="h-0.5 w-6 bg-primary" />
+						<div className="text-xs font-bold uppercase tracking-[.15em] text-sky-800 dark:text-primary sm:text-sm">
 							{seasons.length > 1 ? (
 								<select className="rounded-lg border bg-card p-1.5" aria-label="Сезон" value={season.year} onChange={(e) => setYear(Number(e.target.value))}>
 									{seasons.map((s) => <option value={s.year} key={s.year}>Сезон {s.year}</option>)}
@@ -227,7 +226,7 @@ export function CalendarPage() {
 							) : season ? 'Сезон ' + season.year : 'Диск-гольф'}
 						</div>
 						<h1 className="my-3 max-w-[65%] text-xl font-bold leading-tight tracking-tight sm:text-3xl lg:text-4xl">
-							Календарь <span className="neon-text">турниров</span>
+							<span className="neon-text">Календарь турниров</span>
 						</h1>
 						{season && (
 							<p className="max-w-[61%] text-xs text-muted-foreground sm:text-base">
