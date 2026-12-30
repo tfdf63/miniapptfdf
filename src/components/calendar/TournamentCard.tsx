@@ -87,9 +87,9 @@ export function MatchIcon({ home }: { home: boolean }) {
 export function TournamentCard({ tournament }: { tournament: CalendarEvent }) {
 	if (tournament.category === 'h3') {
 		const { stage, name, city, venue, organizer, options } = tournament
-		const pending = options.length > 1
+		const pending = tournament.tentative || options.length > 1
 		return (
-			<article className={cn('flex h-full overflow-hidden rounded-2xl border border-green-500/60 shadow', parkColor)}>
+			<article className={cn('flex h-full overflow-hidden rounded-2xl border border-green-500/60 shadow', parkColor, pending && 'border-dashed border-green-200')}>
 				<div className="flex w-[76px] shrink-0 flex-col items-center justify-center gap-1 border-r border-white/20 bg-black/20 sm:w-28">
 					<span className="text-[11px] font-bold uppercase tracking-widest">{stage ? 'Этап' : 'Парк'}</span>
 					<span className="font-display text-2xl font-bold sm:text-3xl">{stage ?? 'H3'}</span>
@@ -112,24 +112,12 @@ export function TournamentCard({ tournament }: { tournament: CalendarEvent }) {
 		)
 	}
 	if (tournament.category === 'akron') {
-		const { name, home, competition, time, city, venue } = tournament
+		const { home, opponent } = tournament
 		return (
-			<article className={cn('flex h-full overflow-hidden rounded-2xl border border-[#e30613] shadow', akronColor)}>
-				<Dates {...tournament} />
-				<div className="flex min-w-0 flex-col items-start gap-2 p-4 sm:px-5 sm:py-[18px]">
-					<div className="flex flex-wrap items-center gap-2 text-xs">
-						<span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 font-bold text-[#b2061c]">
-							<MatchIcon home={home} />
-							{home ? 'Домашний матч' : 'Гостевой матч'}
-						</span>
-						<span>{competition}</span>
-					</div>
-					<h3 className="text-sm font-semibold leading-snug sm:text-base">{name}</h3>
-					<p className="text-sm">{time} (СМР){city && ' · ' + city}{venue && ' · ' + venue}</p>
-					<a className="text-xs font-semibold underline underline-offset-4" href="https://matchday.fcakron.ru/" target="_blank" rel="noopener noreferrer">
-						На сайте ФК «Акрон» ↗
-					</a>
-				</div>
+			<article className={cn('flex h-full items-center gap-2 rounded-2xl border border-[#e30613] p-4 shadow', akronColor)}>
+				<MatchIcon home={home} />
+				<span className="sr-only">{home ? 'Домашний матч' : 'Гостевой матч'}</span>
+				<h3 className="text-sm font-semibold sm:text-base">{opponent}</h3>
 			</article>
 		)
 	}

@@ -23,6 +23,7 @@ export type DateOption = { start: string; end: string }
 export type ParkEvent = {
 	name: string
 	stage?: number
+	tentative?: boolean
 	city: string
 	venue: string
 	organizer: string

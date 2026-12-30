@@ -38,23 +38,25 @@ function layoutMonth(days: CalendarEvent[][], heights: number[]) {
 function GridEntry({ tournament, from, to, continuation, description }: Segment & {
 	description: string
 }) {
-	const { start, end, name, city, venue, category } = tournament
+	const { start, end, name, city, category } = tournament
 	const first = new Date(start)
 	const last = new Date(end)
 	const park = tournament.category === 'h3' ? tournament : null
-	const pending = park && park.options.length > 1
+	const pending = park && (park.tentative || park.options.length > 1)
 	const dates = park ? parkDates(park) : dateLabel.format(first) + (start === end ? '' : ' – ' + dateLabel.format(last))
 	const match = tournament.category === 'akron' ? tournament : null
 	const title = park ? parkTitle(park) : name
-	const label = [title, city, dates, park ? description : match ? match.time + ' СМР' : category + ' категория',
-		match && (match.home ? 'Домашний матч' : 'Гостевой матч')].filter(Boolean).join(', ')
+	const label = match
+		? [match.opponent, match.home ? 'Домашний матч' : 'Гостевой матч'].join(', ')
+		: [title, city, dates, park ? description : category + ' категория'].filter(Boolean).join(', ')
 
 	return (
 		<Sheet>
 			<SheetTrigger
 				style={{ gridRow: from + ' / ' + (to + 1) }}
 				className={cn(
-					'mx-0.5 my-px flex min-w-0 flex-col items-center justify-center rounded px-1 text-center text-xs leading-[14px] hover:brightness-110 focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary',
+					'mx-0.5 my-px flex min-w-0 flex-col items-center justify-center rounded text-center text-xs hover:brightness-110 focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary',
+					park ? 'px-1 leading-[10px]' : 'px-0.5 leading-[10px]',
 					category === 'h3' ? parkColor : category === 'akron' ? akronColor : colors[category],
 					pending && 'border border-dashed border-green-300',
 				)}
@@ -72,14 +74,16 @@ function GridEntry({ tournament, from, to, continuation, description }: Segment 
 						<span className="truncate">{match.opponent}</span>
 					</span>
 				) : (
-					<span className={cn('w-full font-bold', continuation && 'text-[11px] tracking-tight', to === from ? 'truncate' : 'line-clamp-2')}>
-						{continuation && '↳'}{name}
-					</span>
+					<>
+						<span className={cn('w-full truncate font-bold', continuation && 'text-[11px] tracking-tight')}>
+							{continuation && '↳'}{name}
+						</span>
+						<span className="w-full truncate text-[11px]">{city}</span>
+					</>
 				)}
-				{to > from && <span className="w-full truncate text-[11px]">
-					{pending ? (park.stage ? dates : 'Вариант дат') : match ? match.time + ' СМР' : city}
+				{park && !park.stage && to > from && <span className="w-full truncate text-[11px]">
+					{pending ? 'Вариант дат' : city}
 				</span>}
-				{!park && to - from >= 2 && venue && <span className="w-full truncate text-[11px]">{venue}</span>}
 			</SheetTrigger>
 			<SheetContent className="mx-auto max-w-lg !bg-background px-4 pb-8">
 				<SheetTitle className="sr-only">{title}</SheetTitle>
@@ -125,7 +129,7 @@ export function SeasonGrid({ year, months, categories, events }: SeasonGridProps
 						<ParkFlag />Парк H3
 					</span>
 					<span>Тольяттинская лига</span>
-					{events.some((event) => event.category === 'h3' && event.options.length > 1) && (
+					{events.some((event) => event.category === 'h3' && (event.tentative || event.options.length > 1)) && (
 						<span className="flex items-center gap-1.5">
 							<span className="h-3 w-5 rounded-sm border border-dashed border-green-600 dark:border-green-300" />
 							Даты уточняются
@@ -157,13 +161,13 @@ export function SeasonGrid({ year, months, categories, events }: SeasonGridProps
 				role="region"
 				aria-label={'Календарь турниров на ' + year + ' год'}
 				tabIndex={0}
-				className="flex max-h-[calc(100dvh-6rem)] overflow-auto rounded-xl border border-primary/30 bg-card/85 focus-visible:outline-primary"
+				className="flex overflow-x-auto rounded-xl border border-primary/30 bg-card/85 focus-visible:outline-primary"
 			>
 				{columns.map(({ number, label, days }) => {
 					const entries = layoutMonth(days, heights)
 					return (
 						<section key={number} className="min-w-[137px] flex-1 border-r border-primary/25 last:border-0">
-							<h2 className="sticky top-0 z-20 border-b border-primary/30 bg-sky-100 py-2.5 text-center text-xs font-semibold dark:bg-slate-800">
+							<h2 className="border-b border-primary/30 bg-sky-100 py-2.5 text-center text-xs font-semibold dark:bg-slate-800">
 								{label}
 							</h2>
 							<div className="relative">
@@ -187,8 +191,8 @@ export function SeasonGrid({ year, months, categories, events }: SeasonGridProps
 											to={to}
 											continuation={continuation}
 											description={tournament.category === 'h3'
-												? (tournament.options.length === 1 ? 'Парк H3' : tournament.stage ? 'Этап пройдёт в один из двух дней. Дата уточняется.' : 'Турнир пройдёт в одни из указанных выходных.')
-												: tournament.category === 'akron' ? 'ФК «Акрон» · Время самарское' : categories[tournament.category]}
+												? (tournament.stage && tournament.tentative ? 'Дата этапа уточняется.' : tournament.options.length === 1 ? 'Парк H3' : tournament.stage ? 'Этап пройдёт в один из двух дней. Дата уточняется.' : 'Турнир пройдёт в одни из указанных выходных.')
+																	: tournament.category === 'akron' ? 'ФК «Акрон»' : categories[tournament.category]}
 										/>
 									))}
 								</div>
