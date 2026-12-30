@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 540 210" fill="none">
+  <defs>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#7af9ff"/><stop offset=".44" stop-color="#60abff"/><stop offset=".8" stop-color="#c070ff"/><stop offset="1" stop-color="#fc49cc"/>
+    </linearGradient>
+    <linearGradient id="hill">
+      <stop stop-color="#02c4e6"/><stop offset=".6" stop-color="#395bbc"/><stop offset="1" stop-color="#9129b4"/>
+    </linearGradient>
+    <linearGradient id="trail">
+      <stop stop-color="#00d9ff" stop-opacity="0"/><stop offset=".9" stop-color="#4decff"/>
+    </linearGradient>
+    <path id="pine" d="M0 0-5 17-2 16-9 29-5 27-14 43-8 40-19 58-11 55-23 74-3 70-2 85H2L3 70 23 74 11 55 18 58 8 40 14 43 5 27 9 29 2 16 5 17Z"/>
+    <g id="grove">
+      <use xlink:href="#pine" transform="translate(0 26) scale(.7)"/>
+      <use xlink:href="#pine" transform="translate(18 7) scale(.95)"/>
+      <use xlink:href="#pine" transform="translate(40 31) scale(.65)"/>
+      <use xlink:href="#pine" transform="translate(54 14) scale(.85)"/>
+      <use xlink:href="#pine" transform="translate(72 40) scale(.55)"/>
+    </g>
+    <clipPath id="stripes">
+      <path d="M200 12H410V87H200ZM200 89H410V101H200ZM200 104H410V114H200ZM200 118H410V127H200ZM200 132H410V140H200ZM200 146H410V152H200ZM200 159H410V164H200Z"/>
+    </clipPath>
+  </defs>
+  <circle cx="305" cy="111" r="95" fill="url(#sun)" clip-path="url(#stripes)"/>
+  <g stroke="#6bcbff" opacity=".45">
+    <circle cx="305" cy="111" r="103" stroke-dasharray="2 5"/>
+    <path d="M186 112a119 119 0 0 1 77-112M376 19a119 119 0 0 1 47 103"/>
+  </g>
+  <path fill="url(#hill)" opacity=".55" d="M0 199 134 134 160 139 216 110 267 136 291 130 315 140 411 92 459 119 540 84V210H0Z"/>
+  <path fill="url(#hill)" d="m43 186 112-28 51-28 103 29 96-36 135 12v75H43Z"/>
+  <g fill="#203177">
+    <use xlink:href="#grove" transform="translate(83 111) scale(.85)"/>
+    <use xlink:href="#grove" transform="translate(139 89)"/>
+    <use xlink:href="#grove" transform="translate(218 125) scale(.6)"/>
+    <use xlink:href="#grove" transform="translate(361 95) scale(.8)"/>
+    <use xlink:href="#grove" transform="translate(428 55) scale(1.25)"/>
+  </g>
+  <path fill="#142652" d="M0 191Q145 116 278 166T540 128V210H0Z"/>
+  <g fill="#091632">
+    <use xlink:href="#grove" transform="translate(51 92) scale(1.2)"/>
+    <use xlink:href="#grove" transform="translate(140 129) scale(.72)"/>
+    <use xlink:href="#grove" transform="translate(398 82) scale(1.12)"/>
+    <use xlink:href="#grove" transform="translate(475 13) scale(1.9)"/>
+    <path d="M0 204Q145 195 261 172T540 152V210H0Z"/>
+  </g>
+  <path stroke="url(#trail)" stroke-width="2" d="M10 151Q107 54 245 68M52 157Q134 70 240 72"/>
+  <g transform="translate(243 71) rotate(-8)">
+    <ellipse rx="29" ry="6" fill="#06224c" stroke="#52faff" stroke-width="2"/>
+    <path d="M-29 0Q-28-10 2-10T29 0Q0-6-29 0" fill="#c0ffff"/>
+    <ellipse rx="19" ry="2" fill="#00caf4"/>
+  </g>
+  <!-- Disc golf target -->
+  <g stroke="#0a1634" stroke-linejoin="round">
+    <path d="M327 36V177" stroke-width="6"/>
+    <path d="M327 45V9" stroke-width="2"/>
+    <path d="M328 9l34 8-34 10Z" fill="#fa54bf" stroke="none"/>
+    <g stroke-width="2.6" stroke-dasharray="3 1">
+      <path d="M289 58Q296 112 327 122Q358 112 365 58"/>
+      <path d="M300 58Q305 116 327 122Q349 116 354 58"/>
+      <path d="M313 58Q315 113 327 122Q339 113 341 58"/>
+    </g>
+    <path d="M284 46Q327 40 370 46V60Q327 65 284 60Z" fill="#0b2446" stroke-width="2"/>
+    <path d="M285 48Q327 52 369 48" stroke="#46f7ff" stroke-width="3"/>
+    <path d="M284 113Q327 107 370 113L360 138Q327 143 294 138Z" fill="#102968" fill-opacity=".4" stroke-width="4"/>
+    <path d="M286 114Q327 121 368 114M298 116l6 23m5-22 4 22m9-21v22m34-24-6 23m-5-22-4 22m-9-21v22" stroke-width="3"/>
+  </g>
+  <path stroke="#5bf9ff" stroke-width="2" d="M283 112Q327 119 371 112M330 144v24"/>
+  <path d="M118 199Q260 164 368 164T515 147" stroke="url(#trail)" opacity=".7"/>
+</svg>

@@ -20,6 +20,7 @@ const footerColumns: FooterColumn[] = [
 		title: 'Соревнования',
 		links: [
 			{ label: 'Турниры', href: '/events' },
+			{ label: 'Календарь', href: '/calendar' },
 			{ label: 'Игроки', href: '/players' },
 			{
 				label: 'Клуб на Metrix',

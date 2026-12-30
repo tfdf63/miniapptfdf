@@ -1,4 +1,5 @@
 import { config } from '@/config'
+import type { CalendarSeason } from '@/types/calendar'
 import type {
   EventInfo,
   EventsListPayload,
@@ -13,6 +14,10 @@ async function getJson<T>(path: string): Promise<T> {
     throw new Error(`API ${path}: ${res.status}`)
   }
   return res.json() as Promise<T>
+}
+
+export function fetchCalendar() {
+  return getJson<{ seasons: CalendarSeason[] }>('/calendar')
 }
 
 export function fetchEvents() {
